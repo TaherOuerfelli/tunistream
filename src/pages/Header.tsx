@@ -1,9 +1,26 @@
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
-export default function Header({ isSticky }: { isSticky?: boolean }) {
+interface HeaderProps {
+  isSticky?: boolean;
+  surface?: "body" | "base";
+}
+
+export default function Header({ isSticky, surface = "body" }: HeaderProps) {
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
+  const [isScrolled, setIsScrolled] = useState(false);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setIsScrolled(window.scrollY > 0);
+    };
+
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
 
   const scrollToTop = () => {
     window.scrollTo({ top: 0 });
@@ -20,8 +37,14 @@ export default function Header({ isSticky }: { isSticky?: boolean }) {
     <>
       <div
         className={`navbar absolute transition-all ease-in-out ${
-          isSticky && window.innerWidth <= 640 ? "duration-250  pb-[60px]" : "duration-0 "
-        } bg-base-100 pointer-events-auto shadow-xl shadow-black/20 sticky top-0 z-40`}
+          isSticky && window.innerWidth <= 640 ? "duration-250  pb-[60px]" : "duration-200 "
+        } ${
+          surface === "base"
+            ? "bg-base-100"
+            : isScrolled
+            ? "navbar-match-bg"
+            : "bg-transparent"
+        } ${isScrolled ? "shadow-md shadow-black/20" : ""} pointer-events-auto sticky top-0 z-40`}
       >
         <div className="flex justify-between w-full  ">
           <Link

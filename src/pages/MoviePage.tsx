@@ -181,7 +181,7 @@ export default function MoviePage(){
         <div className="drawer">
         <input id="my-drawer" type="checkbox" className="drawer-toggle" />
         <div className="drawer-content overflow-x-hidden min-h-screen flex flex-col">
-        <Header/>
+        <Header surface="base" />
         <main className="relative flex-1 bg-base-100">
         {backgroundImage && (
           <div
