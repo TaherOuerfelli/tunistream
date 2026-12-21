@@ -5,6 +5,8 @@ import Header from "./Header";
 import Footer from "./Footer";
 import Bookmarks from "../components/Bookmarks";
 import ContinueWatching from "../components/ContinueWatching";
+import { useAuth } from "../context/AuthContext";
+import { useUserData } from "../context/UserDataContext";
 
 
 
@@ -24,15 +26,11 @@ export default function Homepage(){
     const [searchQuery,setSearchQuery] = useState(query);
     const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
     const [searching, setSearching] = useState(false);
-    const [theme , setTheme] = useState('dark');
+    const { user, signOut } = useAuth();
+    const { theme } = useUserData();
     const [IsFocused , setIsFocused] = useState(false);
     const [IsSticky , setSticky] = useState(false);
     const stickyElementRef = useRef<HTMLDivElement>(null);
-    useEffect(()=>{
-        let theme = localStorage.getItem('theme');
-        document.documentElement.setAttribute('data-theme', theme || 'dark');
-        setTheme(theme ?? 'dark');
-      },[])
 
     useEffect(() => {
         searchQuery ? setSearchParams({Search:searchQuery}):setSearchParams();
@@ -137,9 +135,20 @@ export default function Homepage(){
         <ul className="menu p-4 w-[15rem] min-h-full bg-base-200 text-base-content">
           {/* Sidebar content here */}
           <li><div className="divider"></div></li>
-          <li><a className="text-xl font-bold ">Profile</a></li>
-          <li><Link to={'/Settings'} className="text-xl font-bold ">Settings</Link></li>
-          <li><a className="text-xl font-bold text-red-500/85">Log out</a></li>
+          {user ? (
+            <>
+              <li className="menu-title truncate">{user.email}</li>
+              <li><Link to={'/profile'} className="text-xl font-bold ">Profile</Link></li>
+              <li><Link to={'/Settings'} className="text-xl font-bold ">Settings</Link></li>
+              <li><button type="button" onClick={() => void signOut()} className="text-xl font-bold text-red-500/85">Log out</button></li>
+            </>
+          ) : (
+            <>
+              <li><Link to={'/login'} className="text-xl font-bold ">Sign In</Link></li>
+              <li><Link to={'/signup'} className="text-xl font-bold ">Create Account</Link></li>
+              <li><Link to={'/Settings'} className="text-xl font-bold ">Settings</Link></li>
+            </>
+          )}
           
         </ul>
       </div>

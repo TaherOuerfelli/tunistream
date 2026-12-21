@@ -5,6 +5,8 @@ import { useState,useEffect } from 'react';
 import Header from "./Header";
 import Footer from "./Footer";
 import { ItemScroll } from "../components/ItemScroll";
+import { useUserData } from "../context/UserDataContext";
+import type { MovieData } from "../types/media";
 
 
 const SEARCH_API_KEY:string = import.meta.env.VITE_TMDB_API_KEY;
@@ -37,29 +39,24 @@ export default function MoviePage(){
     const navigate = useNavigate();
     const [movieData, setMovieData] = useState<any>({});
     const [creditsData, setCreditsData] = useState<any>({});
-    const [bookmarks, setBookmarks] = useState<string[]>([]);
+    const { bookmarks, mediaData, toggleBookmark: toggleUserBookmark } = useUserData();
     const [progress , setProgress] = useState(0);
     const [time , setTime] = useState(0);
 
     useEffect(() => {
       scrollToTop();
-      let mediaData: {[key: string]: any } = {};
-      try {
-          const storedMediaData = localStorage.getItem('mediaData');
-          if (storedMediaData) {
-            mediaData = JSON.parse(storedMediaData);
-            Object.keys(mediaData).map((mediaID)=>{
-              if(mediaID.slice(1,) === movieID)
-              {
-                  setProgress(mediaData[mediaID].progress)
-                  setTime(mediaData[mediaID].time)
-              }
-            })
-          }
-        } catch (error) {
-          console.error('Error parsing media data from localStorage:', error);
-        }
-    },[]);
+    }, []);
+
+    useEffect(() => {
+      const movieEntry = movieID ? (mediaData['m' + movieID] as MovieData | undefined) : undefined;
+      if (movieEntry) {
+        setProgress(movieEntry.progress);
+        setTime(movieEntry.time);
+      } else {
+        setProgress(0);
+        setTime(0);
+      }
+    }, [mediaData, movieID]);
 
     useEffect(() => {
       const checkMovieExistence = async () => {
@@ -108,27 +105,10 @@ export default function MoviePage(){
       fetchMovieDetails();
     }, [movieID]);
 
-    useEffect(() => {
-      // Load bookmarks from localStorage on component mount
-      const storedBookmarks = localStorage.getItem('bookmarks');
-      if (storedBookmarks) {
-        setBookmarks(JSON.parse(storedBookmarks));
-      }
-    }, []);
-  
     const toggleBookmark = () => {
-      const updatedBookmarks = [...bookmarks];
-      const index = updatedBookmarks.indexOf('m'+movieID);
-      if (index !== -1) {
-        // If the movie name is already bookmarked, remove it
-        updatedBookmarks.splice(index, 1);
-      } else {
-        // If the movie name is not bookmarked, add it
-        updatedBookmarks.push('m'+movieID);
+      if (movieID) {
+        toggleUserBookmark('m' + movieID);
       }
-      setBookmarks(updatedBookmarks);
-      // Update local storage
-      localStorage.setItem('bookmarks', JSON.stringify(updatedBookmarks));
     };
 
 

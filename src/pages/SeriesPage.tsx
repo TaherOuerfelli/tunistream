@@ -6,6 +6,8 @@ import Header from "./Header";
 import Footer from "./Footer";
 import ShowSeasons from "../components/ShowSeasons";
 import { ItemScroll } from "../components/ItemScroll";
+import { useUserData } from "../context/UserDataContext";
+import type { SeasonData } from "../types/media";
 
 
 const SEARCH_API_KEY:string = import.meta.env.VITE_TMDB_API_KEY;
@@ -29,30 +31,13 @@ const scrollToTop = () => {
 };
 
 
-interface MovieData {
-  time: number;
-  progress: number;
-}
-
-interface EpisodeData {
-  time: number;
-  progress: number;
-}
-
-type SeasonData = EpisodeData[];
-
-type MediaData = {
-  [key: string]: MovieData | SeasonData[];
-};
-  
-
 export default function SeriesPage(){
     const { seriesID } = useParams();
     const navigate = useNavigate();
     const [seriesIMDB, setSeriesIMDB] = useState<string>('');
     const [seriesData, setMovieData] = useState<any>({});
     const [creditsData, setCreditsData] = useState<any>({});
-    const [bookmarks, setBookmarks] = useState<string[]>([]);
+    const { bookmarks, mediaData, toggleBookmark: toggleUserBookmark } = useUserData();
     const [currentSeason , setCurrentSeason] = useState("1");
     const [currentEpisode , setCurrentEpisode] = useState("1");
     const [currentTime , setCurrentTime] = useState(0);
@@ -60,45 +45,39 @@ export default function SeriesPage(){
 
     useEffect(() => {
       scrollToTop();
-      let mediaData: MediaData = {};
-      try {
-        const storedMediaData = localStorage.getItem('mediaData');
-        if (storedMediaData) {
-          mediaData = JSON.parse(storedMediaData);
-          let maxSeasonIndex = -1;
-          let maxEpisodeIndex = -1;
-          
-          Object.keys(mediaData).forEach(mediaID => {
-            if (mediaID.slice(1) === seriesID) { // remove the "s"
-              const seasonData = mediaData[mediaID] as SeasonData[] | null;
-              if (Array.isArray(seasonData)) {
-                seasonData.forEach((season, seasonIndex) => {
-                  if (Array.isArray(season)) {
-                    season.forEach((episode, episodeIndex) => {
-                      if (episode && episode.time !== undefined) {
-                        if (seasonIndex > maxSeasonIndex || (seasonIndex === maxSeasonIndex && episodeIndex > maxEpisodeIndex)) {
-                          maxSeasonIndex = seasonIndex;
-                          maxEpisodeIndex = episodeIndex;
-                          
-                        }
-                      }
-                    });
-                  }
-                });
-              }
-            }
-          });
-          if (maxSeasonIndex !== -1 && maxEpisodeIndex !== -1) {
-            setCurrentSeason(maxSeasonIndex.toString());
-            setCurrentEpisode(maxEpisodeIndex.toString());
-            setCurrentTime((mediaData['s' + seriesID] as SeasonData[])[maxSeasonIndex][maxEpisodeIndex].time);
-            setCurrentProgress((mediaData['s' + seriesID] as SeasonData[])[maxSeasonIndex][maxEpisodeIndex].progress);
-          }
-        }
-      } catch (error) {
-        console.error('Error parsing media data from localStorage:', error);
-      }
     }, []);
+
+    useEffect(() => {
+      let maxSeasonIndex = -1;
+      let maxEpisodeIndex = -1;
+      const seriesKey = 's' + seriesID;
+      const seasonData = mediaData[seriesKey] as SeasonData[] | undefined;
+
+      if (Array.isArray(seasonData)) {
+        seasonData.forEach((season, seasonIndex) => {
+          if (Array.isArray(season)) {
+            season.forEach((episode, episodeIndex) => {
+              if (episode && episode.time !== undefined) {
+                if (seasonIndex > maxSeasonIndex || (seasonIndex === maxSeasonIndex && episodeIndex > maxEpisodeIndex)) {
+                  maxSeasonIndex = seasonIndex;
+                  maxEpisodeIndex = episodeIndex;
+                }
+              }
+            });
+          }
+        });
+      }
+
+      if (maxSeasonIndex !== -1 && maxEpisodeIndex !== -1 && Array.isArray(seasonData)) {
+        const latestEpisode = seasonData[maxSeasonIndex]?.[maxEpisodeIndex];
+        if (latestEpisode) {
+          setCurrentSeason(maxSeasonIndex.toString());
+          setCurrentEpisode(maxEpisodeIndex.toString());
+          setCurrentTime(latestEpisode.time);
+          setCurrentProgress(latestEpisode.progress);
+        }
+      }
+    }, [mediaData, seriesID]);
 
 
     useEffect(() => {
@@ -150,27 +129,10 @@ export default function SeriesPage(){
     }, [seriesID]);
 
 
-    useEffect(() => {
-      // Load bookmarks from localStorage on component mount
-      const storedBookmarks = localStorage.getItem('bookmarks');
-      if (storedBookmarks) {
-        setBookmarks(JSON.parse(storedBookmarks));
-      }
-    }, []);
-  
     const toggleBookmark = () => {
-      const updatedBookmarks = [...bookmarks];
-      const index = updatedBookmarks.indexOf('s'+seriesID);
-      if (index !== -1) {
-        // If the movie name is already bookmarked, remove it
-        updatedBookmarks.splice(index, 1);
-      } else {
-        // If the movie name is not bookmarked, add it
-        updatedBookmarks.push('s'+seriesID);
+      if (seriesID) {
+        toggleUserBookmark('s' + seriesID);
       }
-      setBookmarks(updatedBookmarks);
-      // Update local storage
-      localStorage.setItem('bookmarks', JSON.stringify(updatedBookmarks));
     };
 
 

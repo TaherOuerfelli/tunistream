@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
+import { useUserData } from '../context/UserDataContext';
 
 interface CardProps {
     mediaId: string;
@@ -17,15 +18,8 @@ const CardBookmark: React.FC<CardProps> = ({ mediaId , session , episode , progr
     const [isLoading, setIsLoading] = useState(true);
     const [isDeleted, setIsDeleted] = useState(false);
     const [mediaType , setMediaType] = useState(mediaId.startsWith('m') ? 'movie' : 'tv');
-    const [mediaData , setMediaData] = useState({});
-    const [bookmarks , setBookmarks] = useState<string | null>('');
     const navigate = useNavigate();
-    const [theme , setTheme] = useState('dark');
-    useEffect(()=>{
-        let theme = localStorage.getItem('theme');
-        document.documentElement.setAttribute('data-theme', theme || 'dark');
-        setTheme(theme ?? 'dark');
-      },[])
+    const { theme, removeBookmark, removeProgress } = useUserData();
 
     useEffect(() => {
         const fetchMediaInfo = async () => {
@@ -41,7 +35,7 @@ const CardBookmark: React.FC<CardProps> = ({ mediaId , session , episode , progr
         };
 
         fetchMediaInfo();
-    }, [mediaId,mediaData,bookmarks]);
+    }, [mediaId]);
 
     const handleClick = () => {
         if (mediaInfo && !isEditing) {
@@ -72,42 +66,14 @@ const CardBookmark: React.FC<CardProps> = ({ mediaId , session , episode , progr
         setIsDeleted(true);
         setTimeout(() =>{
             if(deleteType === "W"){
-                let mediaData = {};
-                try {
-                    const storedMediaData = localStorage.getItem('mediaData');
-                    if (storedMediaData) {
-                    mediaData = JSON.parse(storedMediaData);
-                    setMediaData(mediaData);
-                    console.log("MEDIADATA",mediaData);
-                    }
-                } catch (error) {
-                    console.error('Error parsing media data from localStorage:', error);
-                }
-                if(mediaData){
-                let updatedMediaData: { [key: string]: any }  = { ...mediaData };
-                Object.keys(updatedMediaData).map((key) => {
-                    if (key === mediaId) {
-                        delete updatedMediaData[key];
-                    }
-                });
-                    console.log("MEDIADATA AFTER: ",updatedMediaData);
-                    localStorage.setItem('mediaData',JSON.stringify(updatedMediaData));
-                
-                }
+                removeProgress(mediaId);
             }
             if(deleteType === "B"){
-                let bookmarks = localStorage.getItem('bookmarks');
-                let updatedBookmarks = [];
-                setBookmarks(bookmarks);
-                if(bookmarks){
-                    updatedBookmarks = JSON.parse(bookmarks);
-                    updatedBookmarks = updatedBookmarks.filter((item : string) => item !== mediaId);
-                    localStorage.setItem('bookmarks', JSON.stringify(updatedBookmarks));
-                }
+                removeBookmark(mediaId);
             }
             setIsDeleted(false);
             callBackFn();
-    },400);
+        },400);
     };
     return (
         <>

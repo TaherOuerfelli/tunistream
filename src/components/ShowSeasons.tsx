@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router';
+import { useUserData } from '../context/UserDataContext';
+import type { SeasonData } from '../types/media';
 
 const SEARCH_API_KEY:string = import.meta.env.VITE_TMDB_API_KEY;
 
@@ -16,27 +18,20 @@ interface ShowProps {
     ShowName:string;
     ShowReleaseDate:string;
 }
-interface MovieData {
-    time: number;
-    progress: number;
-  }
-  
-  interface EpisodeData {
-    time: number;
-    progress: number;
-  }
-  
-  type SeasonData = EpisodeData[];
-  
-  type MediaData = {
-    [key: string]: MovieData | SeasonData[];
-  };
 
 const ShowSeasons: React.FC<ShowProps> = ({ seasonsList, ShowID , ShowIMDBID , ShowName , ShowReleaseDate }) => {
     const [selectedSeason, setSelectedSeason] = useState<number>(1);
     const [seasonEpisodes, setSeasonEpisodes] = useState<Record<string, any>>({});
-    const [watchData, setWatchData] = useState<Record<string, any>>({});
+    const { mediaData: watchData } = useUserData();
     const navigate = useNavigate();
+    const seriesSeasons = Array.isArray(watchData[`s${ShowID}`])
+        ? (watchData[`s${ShowID}`] as SeasonData[])
+        : undefined;
+    const getEpisodeProgress = (seasonNum: number, episodeNum: number): number | undefined => {
+        const seasonList = seriesSeasons?.[seasonNum];
+        if (!Array.isArray(seasonList)) return undefined;
+        return seasonList[episodeNum]?.progress;
+    };
 
     useEffect(() => {
         const fetchSeasonEpisodes = async () => {
@@ -53,20 +48,6 @@ const ShowSeasons: React.FC<ShowProps> = ({ seasonsList, ShowID , ShowIMDBID , S
 
         fetchSeasonEpisodes();
     }, [selectedSeason, ShowID]);
-
-    useEffect(() => {
-        let mediaData: MediaData = {};
-        try {
-          const storedMediaData = localStorage.getItem('mediaData');
-          if (storedMediaData) {
-            mediaData = JSON.parse(storedMediaData);
-            setWatchData(mediaData);
-          }
-        } catch (error) {
-          console.error('Error parsing media data from localStorage:', error);
-        }
-        
-      }, []);
 
       useEffect(() => {
         let maxSeasonIndex = -1;
@@ -125,37 +106,21 @@ const ShowSeasons: React.FC<ShowProps> = ({ seasonsList, ShowID , ShowIMDBID , S
                             </thead>
                             <tbody>
                                 
-                                {seasonEpisodes[season.season_number] && seasonEpisodes[season.season_number].map((episode: any) => (
-                                    <tr key={episode.id} className={` ${Array.isArray(watchData[`s${ShowID}`])
-                                        && 
-                                        Array.isArray(watchData[`s${ShowID}`][season.season_number])
-                                        && 
-                                        watchData[`s${ShowID}`][season.season_number][episode.episode_number] 
-                                        && watchData[`s${ShowID}`][season.season_number][episode.episode_number].progress !== undefined ? 'bg-base-300/50':'bg-base-500/50'} hover:bg-base-300 text-lg ${new Date(episode.air_date) > new Date() ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`} onClick={() => navigate(`/Watch/Series/${ShowID}/Season/${season.season_number}/Episode/${episode.episode_number}?name=${ShowName}&year=${ShowReleaseDate}&epID=${episode.id}&ssID=${season.id}&i=${ShowIMDBID}`)}>
+                                {seasonEpisodes[season.season_number] && seasonEpisodes[season.season_number].map((episode: any) => {
+                                    const epProgress = getEpisodeProgress(season.season_number, episode.episode_number);
+                                    return (
+                                    <tr key={episode.id} className={` ${epProgress !== undefined ? 'bg-base-300/50':'bg-base-500/50'} hover:bg-base-300 text-lg ${new Date(episode.air_date) > new Date() ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`} onClick={() => navigate(`/Watch/Series/${ShowID}/Season/${season.season_number}/Episode/${episode.episode_number}?name=${ShowName}&year=${ShowReleaseDate}&epID=${episode.id}&ssID=${season.id}&i=${ShowIMDBID}`)}>
                                         <th className="badge mt-5 ml-3 sm:m-5">{episode.episode_number}</th>
                                         <td>{episode.name} {new Date(episode.air_date) > new Date() ? <span className='badge'>Not aired yet. </span>: ''}</td>
                                         <td className='text-xs sm:text-sm font-thin'>{episode.runtime} min</td>
                                         <td>
-                                            <div className="radial-progress text-xs" style={{ "--value":
-                                             Array.isArray(watchData[`s${ShowID}`])
-                                              && 
-                                              Array.isArray(watchData[`s${ShowID}`][season.season_number])
-                                              && 
-                                              watchData[`s${ShowID}`][season.season_number][episode.episode_number] 
-                                              && watchData[`s${ShowID}`][season.season_number][episode.episode_number].progress !== undefined ?
-                                               `${watchData[`s${ShowID}`][season.season_number][episode.episode_number].progress}` : '0', "--size": "2.5rem", "--thickness": "5px" } as any} role="progressbar">
-                                            
-                                            {Array.isArray(watchData[`s${ShowID}`])
-                                              && 
-                                              Array.isArray(watchData[`s${ShowID}`][season.season_number])
-                                              && 
-                                              watchData[`s${ShowID}`][season.season_number][episode.episode_number] 
-                                              && watchData[`s${ShowID}`][season.season_number][episode.episode_number].progress !== undefined ?
-                                               `${watchData[`s${ShowID}`][season.season_number][episode.episode_number].progress}%` : '0%'}
+                                            <div className="radial-progress text-xs" style={{ "--value": epProgress !== undefined ? `${epProgress}` : '0', "--size": "2.5rem", "--thickness": "5px" } as any} role="progressbar">
+                                                {epProgress !== undefined ? `${epProgress}%` : '0%'}
                                             </div>
                                         </td>
                                     </tr>
-                                ))}
+                                    );
+                                })}
 
                                     <tr>
                                         <td colSpan={4}>{seasonEpisodes[season.season_number] && seasonEpisodes[season.season_number].length === 0 ? 

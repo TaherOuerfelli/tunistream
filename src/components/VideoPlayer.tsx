@@ -7,6 +7,8 @@ import { SourcererOutput, NotFoundError } from '../../providers/lib/index';
 import RangeSlider from './RangeSlider';
 import '../styles/videoplayer.css';
 import SubtitlesComponent from './SubtitleComponent';
+import { useUserData } from '../context/UserDataContext';
+import type { MovieData, SeasonData } from '../types/media';
 
 
 
@@ -58,21 +60,7 @@ const formatTime = (time: number): string => {
   
 };
 
-interface MovieData {
-  time: number;
-  progress: number;
-}
 
-interface EpisodeData {
-  time: number;
-  progress: number;
-}
-
-type SeasonData = EpisodeData[];
-
-type MediaData = {
-  [key: string]: MovieData | SeasonData[];
-};
 
 
 
@@ -96,7 +84,7 @@ const VideoPlayer: React.FC<VideoProps> = ({media, videoSrc, provider_ID, provid
   const [progress, setProgress] = useState(0);
   const [loadedFraction, setLoadedFraction] = useState(0);
   const [AudioState, setAudioState] = useState('on');
-  const [theme, setTheme] = useState('dark');
+  const { theme, mediaData, saveProgress, flushProgress } = useUserData();
   const [isAudioHovered, setAudioIsHovered] = useState(false);
   const [AudioVolume, setAudioVolume] = useState<number>(100);
   const [settingsMenu, setSettingsMenu] = useState(0);
@@ -135,11 +123,14 @@ const VideoPlayer: React.FC<VideoProps> = ({media, videoSrc, provider_ID, provid
 
   
   useEffect(()=>{
-    let theme = localStorage.getItem('theme');
-    document.documentElement.setAttribute('data-theme', theme || 'dark');
-    setTheme(theme ?? 'dark');
     changeRangeValue();
-  },[])
+  },[theme]);
+
+  useEffect(() => {
+    return () => {
+      flushProgress();
+    };
+  }, [flushProgress]);
 
   useEffect(() => {
     if (videoRef.current) {
@@ -369,25 +360,20 @@ const VideoPlayer: React.FC<VideoProps> = ({media, videoSrc, provider_ID, provid
     if (videoElement){
       changeRangeValue();
       setDuration(videoElement.duration);
-      const storedMediaData = localStorage.getItem('mediaData');
-        if (storedMediaData) {
-          let mediaData = JSON.parse(storedMediaData);
-          console.log("mediaDATA:",mediaData);
-          if (mediaData) {
-            let currentTime = 0;
-          if(mediaType === "movie"){
-           currentTime = mediaData['m'+mediaID].time;
-          }else{
-            const seasonKey = 's' + mediaID;
-  
-            const season = mediaData[seasonKey] as SeasonData[];
-            if (Array.isArray(season) && season[parseInt(sessionIndex)] && season[parseInt(sessionIndex)][parseInt(episodeIndex)]) {
-              currentTime = season[parseInt(sessionIndex)][parseInt(episodeIndex)].time || 0;
-            }
-          }
-          // Use the retrieved currentTime as needed
-          addSeconds(currentTime);
-      }}
+      let resumeTime = 0;
+      if (mediaType === "movie") {
+        const movieEntry = mediaData['m' + mediaID] as MovieData | undefined;
+        resumeTime = movieEntry?.time ?? 0;
+      } else {
+        const seasonKey = 's' + mediaID;
+        const season = mediaData[seasonKey] as SeasonData[] | undefined;
+        if (Array.isArray(season)) {
+          resumeTime = season[parseInt(sessionIndex)]?.[parseInt(episodeIndex)]?.time ?? 0;
+        }
+      }
+      if (resumeTime > 0) {
+        addSeconds(resumeTime);
+      }
     };
   };
 
@@ -419,51 +405,44 @@ const VideoPlayer: React.FC<VideoProps> = ({media, videoSrc, provider_ID, provid
     addSeconds(duration * (value/10000))
   }
 
+  const buildProgressPayload = (videoElement: HTMLVideoElement) => {
+    const tmdbId = Number.parseInt(mediaID, 10);
+    if (!Number.isFinite(tmdbId)) return null;
+    const rawPct = videoElement.duration > 0 ? (videoElement.currentTime / videoElement.duration) * 100 : 0;
+    const progressPct = Math.floor(rawPct) === 0 && rawPct > 0 ? 1 : Math.min(100, Math.floor(rawPct));
+    const isMovie = mediaType === 'movie';
+    return {
+      mediaKey: (isMovie ? 'm' : 's') + mediaID,
+      mediaType: (isMovie ? 'movie' : 'series') as 'movie' | 'series',
+      tmdbId,
+      seasonIndex: isMovie ? 0 : parseInt(sessionIndex, 10) || 0,
+      episodeIndex: isMovie ? 0 : parseInt(episodeIndex, 10) || 0,
+      timeSeconds: Math.floor(videoElement.currentTime),
+      progressPct,
+    };
+  };
+
   const handleTimeUpdate = () => {
     const videoElement = videoRef.current;
     if (videoElement && videoElement.readyState > 1 && !videoElement.paused) {
       setCurrentTime(videoElement.currentTime);
-      let mediaData: MediaData = {};
-      try {
-        const storedMediaData = localStorage.getItem('mediaData');
-        if (storedMediaData) {
-          mediaData = JSON.parse(storedMediaData) as MediaData;
-        }
-      } catch (error) {
-        console.error('Error parsing media data from localStorage:', error);
+      const payload = buildProgressPayload(videoElement);
+      if (payload) {
+        saveProgress(payload, false);
       }
-      if (mediaType === 'movie') {
-        if (!mediaData['m' + mediaID]) {
-          mediaData['m' + mediaID] = {time:0,progress:0};
-        }
-        const moviedata = mediaData['m' + mediaID] as MovieData;
-        moviedata.time= Math.floor(videoElement.currentTime)
-        moviedata.progress= Math.floor(progress * 0.01) === 0 && progress !== 0 ? 1 : Math.floor(progress * 0.01)
-        mediaData={['m' + mediaID]:mediaData['m' + mediaID],...mediaData};
-      } else {
-        const seasonKey = 's' + mediaID;
-  
-        if (!mediaData[seasonKey]) {
-          mediaData[seasonKey] = [];
-        }
-  
-        const season = mediaData[seasonKey] as SeasonData[];
-        if (!Array.isArray(season[parseInt(sessionIndex)])) {
-          season[parseInt(sessionIndex)] = [];
-        }
-  
-        const episode = season[parseInt(sessionIndex)];
-        episode[parseInt(episodeIndex)] = {
-          time: Math.floor(videoElement.currentTime),
-          progress: Math.floor(progress * 0.01) === 0 && progress !== 0 ? 1 : Math.floor(progress * 0.01)
-        };
-        mediaData = {
-          [seasonKey]: [episode, ...(season.filter((_, index) => index !== parseInt(sessionIndex)) || [])],
-          ...mediaData
-        };
-      }
-      localStorage.setItem('mediaData', JSON.stringify(mediaData));
     }
+  };
+
+  const handleFlushCurrentProgress = () => {
+    const videoElement = videoRef.current;
+    if (videoElement && videoElement.readyState > 1) {
+      const payload = buildProgressPayload(videoElement);
+      if (payload) {
+        saveProgress(payload, true);
+        return;
+      }
+    }
+    flushProgress();
   };
 
 
@@ -599,7 +578,8 @@ const handleSettings = ()=>{
         style={{ objectFit: 'contain', width: window.innerWidth, height:  window.innerHeight }} // Make the video as big as the screen
 
         onPlay={()=> {setPlaying(true);setError(undefined)}}
-        onPause={()=> setPlaying(false)}
+        onPause={()=> {setPlaying(false); handleFlushCurrentProgress();}}
+        onEnded={handleFlushCurrentProgress}
         onError={handleVideoError}
         autoPlay
 

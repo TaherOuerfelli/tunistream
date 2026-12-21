@@ -11,6 +11,10 @@ import Watch from "./pages/Watch";
 
 import { Route, RouterProvider , createBrowserRouter , createRoutesFromElements} from 'react-router-dom';
 import Settings from "./pages/Settings";
+import AuthPage from "./pages/AuthPage";
+import ProfilePage from "./pages/ProfilePage";
+import { AuthProvider } from "./context/AuthContext";
+import { UserDataProvider } from "./context/UserDataContext";
 //import PlayerTest from "./TESTING/playerTest";
 
 
@@ -26,6 +30,9 @@ const router = createBrowserRouter(
       <Route path="about" element={<About/>} />
       {/*<Route path="playerTest" element={ <PlayerTest/> } />*/}
       <Route path="Settings" element={<Settings/>} />
+      <Route path="login" element={<AuthPage mode="login" />} />
+      <Route path="signup" element={<AuthPage mode="signup" />} />
+      <Route path="profile" element={<ProfilePage />} />
       <Route path="Movie/:movieID" element={<MoviePage/>} />
       <Route path="Series/:seriesID" element={<SeriesPage/>} />
 
@@ -40,9 +47,11 @@ const router = createBrowserRouter(
 function App() {
 
   return (
-    <>
-      <RouterProvider router={router}/>
-    </>
+    <AuthProvider>
+      <UserDataProvider>
+        <RouterProvider router={router}/>
+      </UserDataProvider>
+    </AuthProvider>
   )
 }
 

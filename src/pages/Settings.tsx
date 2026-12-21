@@ -2,9 +2,12 @@ import React, { useEffect, useRef } from 'react';
 import Header from './Header';
 import Footer from './Footer';
 import { Link } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+import { useUserData } from '../context/UserDataContext';
 
 const Settings: React.FC = () => {
-  //const { settings, toggleLanguage, toggleAppearance, toggleOtherSettings } = useSettings();
+  const { user, signOut } = useAuth();
+  const { theme, setTheme } = useUserData();
   const langRef = useRef<HTMLDivElement>(null);
   const themeRef = useRef<HTMLDivElement>(null);
   const otherRef = useRef<HTMLDivElement>(null);
@@ -84,13 +87,13 @@ const Settings: React.FC = () => {
                     
                 <div className='flex flex-wrap gap-8 m-3'>
   
-                <input type="radio" name="theme-radios" aria-label="Default" className="btn theme-controller" value="dark" onChange={() => localStorage.setItem('theme', 'dark')}/>
-                <input type="radio" name="theme-radios" aria-label="Light" className="btn theme-controller" value="nord" onChange={() => localStorage.setItem('theme', 'nord')}/>
-                <input type="radio" name="theme-radios" aria-label="Black" className="btn theme-controller" value="black" onChange={() => localStorage.setItem('theme', 'black')}/>
-                <input type="radio" name="theme-radios" aria-label="Sunset" className="btn theme-controller" value="sunset" onChange={() => localStorage.setItem('theme', 'sunset')}/>
-                <input type="radio" name="theme-radios" aria-label="Cyberpunk" className="btn theme-controller" value="cyberpunk" onChange={() => localStorage.setItem('theme', 'cyberpunk')}/>
-                <input type="radio" name="theme-radios" aria-label="Synthwave" className="btn theme-controller" value="synthwave" onChange={() => localStorage.setItem('theme', 'synthwave')}/>
-                <input type="radio" name="theme-radios" aria-label="Aqua" className="btn theme-controller" value="aqua" onChange={() => localStorage.setItem('theme', 'aqua')}/>
+                <input type="radio" name="theme-radios" aria-label="Default" className="btn theme-controller" value="dark" checked={theme === 'dark'} onChange={() => setTheme('dark')}/>
+                <input type="radio" name="theme-radios" aria-label="Light" className="btn theme-controller" value="nord" checked={theme === 'nord'} onChange={() => setTheme('nord')}/>
+                <input type="radio" name="theme-radios" aria-label="Black" className="btn theme-controller" value="black" checked={theme === 'black'} onChange={() => setTheme('black')}/>
+                <input type="radio" name="theme-radios" aria-label="Sunset" className="btn theme-controller" value="sunset" checked={theme === 'sunset'} onChange={() => setTheme('sunset')}/>
+                <input type="radio" name="theme-radios" aria-label="Cyberpunk" className="btn theme-controller" value="cyberpunk" checked={theme === 'cyberpunk'} onChange={() => setTheme('cyberpunk')}/>
+                <input type="radio" name="theme-radios" aria-label="Synthwave" className="btn theme-controller" value="synthwave" checked={theme === 'synthwave'} onChange={() => setTheme('synthwave')}/>
+                <input type="radio" name="theme-radios" aria-label="Aqua" className="btn theme-controller" value="aqua" checked={theme === 'aqua'} onChange={() => setTheme('aqua')}/>
 
 
                 </div>
@@ -114,9 +117,20 @@ const Settings: React.FC = () => {
         <ul className="menu p-4 w-[15rem] min-h-full bg-base-200 text-base-content">
           {/* Sidebar content here */}
           <li><div className="divider"></div></li>
-          <li><a className="text-xl font-bold ">Profile</a></li>
-          <li><Link to={'/Settings'} className="text-xl font-bold ">Settings</Link></li>
-          <li><a className="text-xl font-bold text-red-500/85">Log out</a></li>
+          {user ? (
+            <>
+              <li className="menu-title truncate">{user.email}</li>
+              <li><Link to={'/profile'} className="text-xl font-bold ">Profile</Link></li>
+              <li><Link to={'/Settings'} className="text-xl font-bold ">Settings</Link></li>
+              <li><button type="button" onClick={() => void signOut()} className="text-xl font-bold text-red-500/85">Log out</button></li>
+            </>
+          ) : (
+            <>
+              <li><Link to={'/login'} className="text-xl font-bold ">Sign In</Link></li>
+              <li><Link to={'/signup'} className="text-xl font-bold ">Create Account</Link></li>
+              <li><Link to={'/Settings'} className="text-xl font-bold ">Settings</Link></li>
+            </>
+          )}
           
         </ul>
       </div>
