@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useUserData } from "../context/UserDataContext";
 import type { TmdbMediaItem } from "../lib/tmdb";
@@ -9,12 +9,24 @@ interface MediaCardProps {
 
 export default function MediaCard({ item }: MediaCardProps) {
   const [isLoading, setIsLoading] = useState(true);
+  const [hasError, setHasError] = useState(false);
   const [isHovered, setHovered] = useState(false);
+  const imgRef = useRef<HTMLImageElement>(null);
   const navigate = useNavigate();
   const { theme } = useUserData();
 
   const isSharpTheme = theme === "black" || theme === "cyberpunk";
   const cardType = item.type === "movie" ? "Movie" : "Series";
+
+  useEffect(() => {
+    setHasError(false);
+    const img = imgRef.current;
+    if (img && img.complete && img.naturalWidth > 0) {
+      setIsLoading(false);
+    } else {
+      setIsLoading(true);
+    }
+  }, [item.posterUrl]);
 
   const handleClick = () => {
     navigate(`/${item.type === "movie" ? "Movie" : "Series"}/${item.id}`);
@@ -36,7 +48,11 @@ export default function MediaCard({ item }: MediaCardProps) {
       onMouseLeave={() => setHovered(false)}
     >
       <div className="card-body relative mb-4 p-0 w-full">
-        <div className="relative w-full aspect-[2/3] overflow-hidden">
+        <div
+          className={`relative w-full aspect-[2/3] overflow-hidden ${
+            isSharpTheme ? "rounded-none" : "rounded-t-md"
+          }`}
+        >
           {item.rating !== null && (
             <span
               className={`transition-all duration-300 ${
@@ -61,22 +77,32 @@ export default function MediaCard({ item }: MediaCardProps) {
           )}
           {isLoading && (
             <div
-              className={`skeleton w-full h-full ${
+              className={`skeleton absolute inset-0 w-full h-full ${
                 isSharpTheme ? "rounded-none" : "rounded-t-md rounded-b-none"
               }`}
             />
           )}
-          <img
-            className={`w-full h-full object-cover ${
-              isSharpTheme ? "rounded-none" : "rounded-t-md"
-            }`}
-            src={item.posterUrl}
-            alt={`${item.title} Poster`}
-            loading="lazy"
-            style={{ display: !isLoading ? "block" : "none" }}
-            onLoad={() => setIsLoading(false)}
-            onError={() => setIsLoading(false)}
-          />
+          {hasError ? (
+            <div className="absolute inset-0 flex items-center justify-center bg-base-200 p-3 text-center text-xs text-base-content/60">
+              {item.title}
+            </div>
+          ) : (
+            <img
+              ref={imgRef}
+              className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-300 ${
+                isLoading ? "opacity-0" : "opacity-100"
+              } ${isSharpTheme ? "rounded-none" : "rounded-t-md"}`}
+              src={item.posterUrl}
+              alt={`${item.title} Poster`}
+              loading="lazy"
+              decoding="async"
+              onLoad={() => setIsLoading(false)}
+              onError={() => {
+                setIsLoading(false);
+                setHasError(true);
+              }}
+            />
+          )}
         </div>
         <h2
           title={item.title}
