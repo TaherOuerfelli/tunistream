@@ -15,21 +15,22 @@ export default defineConfig({
       devOptions: {
         enabled: true,
       },
+      includeAssets: ['favicon.svg', 'favicon.ico', 'favicon-32x32.png', 'apple-touch-icon.png'],
       manifest: {
         name: 'Tunistream',
         short_name: 'Tunistream',
         description: 'Watch movies / series / anime and much more',
-        theme_color: '#1E1E1E',
+        theme_color: '#0d121d',
         icons: [
           {
-            src: 'vite.svg',
+            src: 'icon-192.png',
             sizes: '192x192',
-            type: 'image/svg',
+            type: 'image/png',
           },
           {
-            src: 'vite.svg',
+            src: 'icon-512.png',
             sizes: '512x512',
-            type: 'image/svg',
+            type: 'image/png',
           },
         ],
       },

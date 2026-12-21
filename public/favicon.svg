@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" fill="none">
+  <defs>
+    <linearGradient id="bg-grad" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#192236" />
+      <stop offset="55%" stop-color="#0d121d" />
+      <stop offset="100%" stop-color="#070a11" />
+    </linearGradient>
+
+    <radialGradient id="ambient-glow" cx="52%" cy="50%" r="48%" fx="48%" fy="44%">
+      <stop offset="0%" stop-color="#22c55e" stop-opacity="0.30" />
+      <stop offset="48%" stop-color="#2563eb" stop-opacity="0.16" />
+      <stop offset="100%" stop-color="#0d121d" stop-opacity="0" />
+    </radialGradient>
+
+    <linearGradient id="brand-grad" x1="168" y1="120" x2="404" y2="386" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2563eb" />
+      <stop offset="50%" stop-color="#22c55e" />
+      <stop offset="100%" stop-color="#818cf8" />
+    </linearGradient>
+
+    <linearGradient id="rim-grad" x1="16" y1="16" x2="496" y2="496" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3b82f6" stop-opacity="0.85" />
+      <stop offset="50%" stop-color="#22c55e" stop-opacity="0.7" />
+      <stop offset="100%" stop-color="#818cf8" stop-opacity="0.85" />
+    </linearGradient>
+
+    <linearGradient id="top-sheen" x1="256" y1="16" x2="256" y2="260" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.10" />
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+    </linearGradient>
+
+    <linearGradient id="upper-facet" x1="172" y1="120" x2="412" y2="256" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.24" />
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.06" />
+    </linearGradient>
+
+    <linearGradient id="lower-facet" x1="172" y1="256" x2="412" y2="392" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0f172a" stop-opacity="0.20" />
+      <stop offset="100%" stop-color="#1e1b4b" stop-opacity="0.12" />
+    </linearGradient>
+
+    <clipPath id="squircle-clip">
+      <rect x="16" y="16" width="480" height="480" rx="112" />
+    </clipPath>
+
+    <clipPath id="play-clip">
+      <path d="M174 152c0-27.5 30-44.5 53.6-30.3l171.6 104.2c22.6 13.7 22.6 46.5 0 60.2L227.6 390.3C204 404.5 174 387.5 174 360V152Z" />
+    </clipPath>
+  </defs>
+
+  <!-- Outer rounded squircle container -->
+  <g clip-path="url(#squircle-clip)">
+    <rect x="16" y="16" width="480" height="480" fill="url(#bg-grad)" />
+    <rect x="16" y="16" width="480" height="480" fill="url(#ambient-glow)" />
+    <rect x="16" y="16" width="480" height="244" fill="url(#top-sheen)" />
+  </g>
+
+  <!-- Crisp brand-gradient border for contrast on both light and dark browser tabs -->
+  <rect
+    x="22"
+    y="22"
+    width="468"
+    height="468"
+    rx="106"
+    stroke="url(#rim-grad)"
+    stroke-width="12"
+  />
+
+  <!-- Bold stylized play mark with clean symmetric prism split -->
+  <g clip-path="url(#play-clip)">
+    <rect x="150" y="106" width="290" height="316" fill="url(#brand-grad)" />
+    <rect x="150" y="106" width="290" height="150" fill="url(#upper-facet)" />
+    <rect x="150" y="256" width="290" height="166" fill="url(#lower-facet)" />
+  </g>
+
+  <!-- Subtle inner edge highlight -->
+  <path
+    d="M174 152c0-27.5 30-44.5 53.6-30.3l171.6 104.2c22.6 13.7 22.6 46.5 0 60.2L227.6 390.3C204 404.5 174 387.5 174 360V152Z"
+    stroke="#ffffff"
+    stroke-opacity="0.22"
+    stroke-width="4"
+  />
+</svg>

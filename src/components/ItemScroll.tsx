@@ -22,15 +22,15 @@ export const ItemScroll: React.FC<{ children: React.ReactNode }> = ({ children }
     };
 
     return (
-        <div className="max-w-[90vw] sm:max-w-[80vw]" style={{ display: 'flex', overflow: 'hidden', scrollBehavior: 'smooth', justifyContent: 'center' , alignItems: 'start'}}>
-            <button className='btn btn-circle btn-ghost mt-20' onClick={scrollLeft}>
-            <svg xmlns="http://www.w3.org/2000/svg" width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+        <div className="w-full max-w-full flex items-start justify-center overflow-hidden gap-1">
+            <button aria-label="Scroll left" className='btn btn-circle btn-ghost btn-sm sm:btn-md shrink-0 mt-8 sm:mt-10' onClick={scrollLeft}>
+            <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5 sm:w-6 sm:h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
             </button>
-            <div ref={scrollRef} style={{ display: 'flex', overflowX: 'hidden' }}>
+            <div ref={scrollRef} className="flex flex-1 min-w-0 overflow-x-hidden scroll-smooth gap-1">
                 {children}
             </div>
-            <button className='btn btn-circle btn-ghost mt-20' onClick={scrollRight}>
-            <svg xmlns="http://www.w3.org/2000/svg" width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+            <button aria-label="Scroll right" className='btn btn-circle btn-ghost btn-sm sm:btn-md shrink-0 mt-8 sm:mt-10' onClick={scrollRight}>
+            <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5 sm:w-6 sm:h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 18l6-6-6-6"/></svg>
             </button>
         </div>
     );
