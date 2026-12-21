@@ -5,6 +5,8 @@ import Header from "./Header";
 import Footer from "./Footer";
 import Bookmarks from "../components/Bookmarks";
 import ContinueWatching from "../components/ContinueWatching";
+import MediaSection from "../components/MediaSection";
+import { HOME_SECTIONS } from "../lib/tmdb";
 import { useAuth } from "../context/AuthContext";
 import { useUserData } from "../context/UserDataContext";
 
@@ -126,8 +128,11 @@ export default function Homepage(){
         {searchQuery ? (<Results results={searchResults} ISsearching={searching}/>):null}
         <Bookmarks/>
         <ContinueWatching />
+        {HOME_SECTIONS.map((section) => (
+          <MediaSection key={section.id} config={section} />
+        ))}
         </div>
-        <div className="h-[100vh]"></div>
+        <div className="h-20"></div>
         <Footer/>
         </div>
         <div className="drawer-side absolute z-50">
