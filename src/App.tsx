@@ -1,6 +1,7 @@
 
 import Root from "./Root"
 import Homepage from "./pages/Homepage"
+import SectionPage from "./pages/SectionPage"
 import About from "./pages/AboutUs"
 
 import MoviePage from "./pages/MoviePage"
@@ -27,6 +28,7 @@ const router = createBrowserRouter(
     <Route path="/" element={ <Root/> }>
       
       <Route path="Home" element={<Homepage/>} />
+      <Route path="Home/:sectionId" element={<SectionPage/>} />
       <Route path="about" element={<About/>} />
       {/*<Route path="playerTest" element={ <PlayerTest/> } />*/}
       <Route path="Settings" element={<Settings/>} />

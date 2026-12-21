@@ -118,30 +118,42 @@ interface RawTmdbResult {
   vote_average?: number;
 }
 
-const sectionCache = new Map<string, TmdbMediaItem[]>();
+interface TmdbSectionPageResult {
+  items: TmdbMediaItem[];
+  page: number;
+  totalPages: number;
+}
 
-export async function fetchTmdbSection(
-  config: HomeSectionConfig
-): Promise<TmdbMediaItem[]> {
-  const cached = sectionCache.get(config.id);
+const sectionCache = new Map<string, TmdbSectionPageResult>();
+
+export async function fetchTmdbSectionPage(
+  config: HomeSectionConfig,
+  page = 1
+): Promise<TmdbSectionPageResult> {
+  const cacheKey = `${config.id}:p${page}`;
+  const cached = sectionCache.get(cacheKey);
   if (cached) {
     return cached;
   }
 
   const apiKey = import.meta.env.VITE_TMDB_API_KEY as string | undefined;
   if (!apiKey) {
-    return [];
+    return { items: [], page, totalPages: 0 };
   }
 
   const separator = config.endpoint.includes("?") ? "&" : "?";
-  const url = `https://api.themoviedb.org/3${config.endpoint}${separator}api_key=${apiKey}&include_adult=false`;
+  const url = `https://api.themoviedb.org/3${config.endpoint}${separator}api_key=${apiKey}&include_adult=false&page=${page}`;
 
   const response = await fetch(url);
   if (!response.ok) {
     throw new Error(`TMDB request failed (${response.status}) for ${config.id}`);
   }
 
-  const data = (await response.json()) as { results?: RawTmdbResult[] };
+  const data = (await response.json()) as {
+    results?: RawTmdbResult[];
+    page?: number;
+    total_pages?: number;
+  };
   const rawResults = Array.isArray(data.results) ? data.results : [];
 
   const items: TmdbMediaItem[] = [];
@@ -166,6 +178,19 @@ export async function fetchTmdbSection(
     });
   }
 
-  sectionCache.set(config.id, items);
-  return items;
+  const result: TmdbSectionPageResult = {
+    items,
+    page: data.page ?? page,
+    totalPages: Math.min(data.total_pages ?? 1, 500),
+  };
+
+  sectionCache.set(cacheKey, result);
+  return result;
+}
+
+export async function fetchTmdbSection(
+  config: HomeSectionConfig
+): Promise<TmdbMediaItem[]> {
+  const result = await fetchTmdbSectionPage(config, 1);
+  return result.items;
 }

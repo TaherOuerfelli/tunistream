@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import MediaCard from "./MediaCard";
 import { useUserData } from "../context/UserDataContext";
 import {
@@ -13,7 +14,7 @@ interface MediaSectionProps {
   initialCount?: number;
 }
 
-function SectionIcon({ name }: { name: SectionIconName }) {
+export function SectionIcon({ name }: { name: SectionIconName }) {
   const commonProps = {
     xmlns: "http://www.w3.org/2000/svg",
     width: 28,
@@ -65,9 +66,16 @@ function SectionIcon({ name }: { name: SectionIconName }) {
     case "anime":
       return (
         <svg {...commonProps}>
-          <path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z" />
-          <path d="M19 3v4" />
-          <path d="M21 5h-4" />
+          {/* Luffy's iconic straw hat with its red ribbon band */}
+          <path
+            d="M6.65 12.1c1.6.6 3.4.9 5.35.9s3.75-.3 5.35-.9L17.5 14c-1.6.6-3.45.9-5.5.9s-3.9-.3-5.5-.9l.15-1.9Z"
+            fill="#ef4444"
+            stroke="none"
+          />
+          <path d="M6.5 14c0-4.1 2.45-6.5 5.5-6.5s5.5 2.4 5.5 6.5" />
+          <path d="M6.65 12.1c1.6.6 3.4.9 5.35.9s3.75-.3 5.35-.9" strokeWidth={1.6} />
+          <path d="M6.5 14c1.6.6 3.45.9 5.5.9s3.9-.3 5.5-.9" strokeWidth={1.6} />
+          <path d="M6.5 13C3.8 13.4 2 14.3 2 15.2c0 1.8 4.48 3.1 10 3.1s10-1.3 10-3.1c0-.9-1.8-1.8-4.5-2.2" />
         </svg>
       );
     case "scifi":
@@ -118,7 +126,6 @@ export default function MediaSection({
   const [items, setItems] = useState<TmdbMediaItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
-  const [expanded, setExpanded] = useState(false);
 
   useEffect(() => {
     if (shouldFetch) return;
@@ -176,8 +183,7 @@ export default function MediaSection({
     return null;
   }
 
-  const visibleItems = expanded ? items : items.slice(0, initialCount);
-  const canToggleExpand = items.length > initialCount;
+  const visibleItems = items.slice(0, initialCount);
 
   return (
     <section
@@ -190,13 +196,12 @@ export default function MediaSection({
           <SectionIcon name={config.icon} />
           <h2 className="text-xl font-bold">{config.title}</h2>
         </div>
-        {!isLoading && canToggleExpand && (
-          <button
-            type="button"
+        {!isLoading && items.length > 0 && (
+          <Link
+            to={`/home/${config.id}`}
             className="btn btn-ghost btn-sm mt-3 gap-1"
-            onClick={() => setExpanded((prev) => !prev)}
           >
-            {expanded ? "Show less" : "Show more"}
+            Show more
             <svg
               xmlns="http://www.w3.org/2000/svg"
               width="16"
@@ -207,14 +212,11 @@ export default function MediaSection({
               strokeWidth="2"
               strokeLinecap="round"
               strokeLinejoin="round"
-              className={`transition-transform duration-200 ${
-                expanded ? "rotate-180" : ""
-              }`}
               aria-hidden="true"
             >
-              <polyline points="6 9 12 15 18 9" />
+              <polyline points="9 18 15 12 9 6" />
             </svg>
-          </button>
+          </Link>
         )}
       </div>
       <div className="divider w-full h-0 m-0"></div>
